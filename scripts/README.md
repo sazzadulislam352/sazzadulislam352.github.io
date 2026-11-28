@@ -19,6 +19,18 @@ with Google Scholar — no API key needed.
   never published.
 - It only commits when something actually changed.
 
+**SerpApi (recommended, because Scholar blocks GitHub's servers)**
+- SerpApi fetches Scholar on its own servers. Create a free account
+  at serpapi.com (free plan: 100 searches a month; this workflow uses
+  about 4 a month), copy your API key, and add it to the repo as a
+  secret named `SERPAPI_API_KEY`:
+  repo > Settings > Secrets and variables > Actions > New repository secret.
+- The workflow passes that secret to the script as an environment
+  variable. The key is never printed in logs and never committed.
+- Without the key, the script tries a direct Scholar fetch instead.
+  That works from some networks, but GitHub's runners got HTTP 403
+  on 28 Nov 2026, so the direct path alone is unreliable there.
+
 **When it runs**
 - GitHub Actions, every Monday at 09:00 UTC
   (`.github/workflows/update-citations.yml`), plus manually from

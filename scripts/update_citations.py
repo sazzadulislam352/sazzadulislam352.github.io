@@ -3,7 +3,11 @@
 Update citation counts on sazzadulislam352.github.io from Google Scholar.
 
 Source of truth: https://scholar.google.com/citations?user=74bANiAAAAAJ
-- Fetches the Scholar profile (stdlib only, no API key needed).
+- Fetches the Scholar profile directly (stdlib only, no API key
+  needed). If the SERPAPI_API_KEY environment variable is set, it
+  tries SerpApi first (SerpApi fetches Scholar on its own servers,
+  which are not blocked the way GitHub's runners are) and falls back
+  to the direct fetch if SerpApi fails.
 - Parses the 8 papers, their years and citation counts, plus the
   profile totals (citations, h-index, i10-index).
 - SAFETY: if the fetch fails, if any of the 8 papers is missing, or if
@@ -17,16 +21,21 @@ Run:  python3 scripts/update_citations.py
 """
 import datetime
 import html
+import json
+import os
 import pathlib
 import re
 import sys
 import time
+import urllib.parse
 import urllib.request
 
 SCHOLAR_URL = (
     "https://scholar.google.com/citations?user=74bANiAAAAAJ"
     "&hl=en&cstart=0&pagesize=100"
 )
+AUTHOR_ID = "74bANiAAAAAJ"
+SERPAPI_URL = "https://serpapi.com/search.json"
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 INDEX = ROOT / "index.html"
 
@@ -105,6 +114,78 @@ def parse_scholar(page):
     return found, total, h_index, i10
 
 
+def parse_serpapi_data(data):
+    """Parse a SerpApi google_scholar_author response into
+    (counts, total, h_index, i10). Raises RuntimeError on any
+    mismatch, so a bad API response can never write wrong numbers."""
+    if not isinstance(data, dict) or "articles" not in data:
+        raise RuntimeError("SerpApi response has no 'articles' field")
+    found = {}
+    for article in data["articles"]:
+        title = norm(str(article.get("title") or ""))
+        cited = article.get("cited_by")
+        if isinstance(cited, dict):
+            value = cited.get("value")
+        else:
+            value = cited
+        if value is None:
+            continue
+        for key, prefix in PAPERS:
+            if title.startswith(norm(prefix)):
+                found[key] = int(value)
+                break
+    missing = [k for k, _ in PAPERS if k not in found]
+    if missing:
+        raise RuntimeError(f"SerpApi response is missing papers: {missing}")
+    total = sum(found.values())
+    # cited_by.table is a list like
+    # [{"citations": {"all": 173}}, {"h_index": {"all": 5}},
+    #  {"i10_index": {"all": 5}}] — tolerate a dict form too.
+    table = (data.get("cited_by") or {}).get("table")
+    profile_total = h_index = i10 = None
+    rows = []
+    if isinstance(table, list):
+        rows = table
+    elif isinstance(table, dict):
+        rows = [table]
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        for name, key in (("citations", "total"), ("h_index", "h"), ("i10_index", "i10")):
+            val = row.get(name)
+            if isinstance(val, dict) and "all" in val:
+                if key == "total":
+                    profile_total = int(val["all"])
+                elif key == "h":
+                    h_index = int(val["all"])
+                else:
+                    i10 = int(val["all"])
+    if profile_total is not None and profile_total != total:
+        raise RuntimeError(
+            f"SerpApi total ({profile_total}) != sum of papers ({total}); refusing to update"
+        )
+    return found, total, h_index, i10
+
+
+def fetch_via_serpapi(api_key):
+    """One SerpApi call for the author profile. The key is never printed."""
+    query = urllib.parse.urlencode({
+        "engine": "google_scholar_author",
+        "author_id": AUTHOR_ID,
+        "api_key": api_key,
+        "hl": "en",
+        "num": "20",
+    })
+    req = urllib.request.Request(SERPAPI_URL + "?" + query, headers=UA)
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        if resp.status != 200:
+            raise RuntimeError(f"SerpApi HTTP {resp.status}")
+        data = json.loads(resp.read().decode("utf-8"))
+    if isinstance(data, dict) and data.get("error"):
+        raise RuntimeError(f"SerpApi error: {data['error']}")
+    return parse_serpapi_data(data)
+
+
 def replace_once(text, pattern, repl, label):
     new, n = re.subn(pattern, repl, text, count=1)
     if n != 1:
@@ -178,9 +259,18 @@ def update_index(counts, total, h_index, i10):
 
 
 def main():
-    page = fetch_scholar()
-    counts, total, h_index, i10 = parse_scholar(page)
-    print(f"Scholar: total={total} h-index={h_index} i10={i10} counts={counts}")
+    api_key = os.environ.get("SERPAPI_API_KEY", "").strip()
+    counts = total = h_index = i10 = None
+    if api_key:
+        try:
+            counts, total, h_index, i10 = fetch_via_serpapi(api_key)
+            print(f"SerpApi: total={total} h-index={h_index} i10={i10} counts={counts}")
+        except Exception as exc:  # noqa: BLE001 - fall back to direct fetch
+            print(f"SerpApi failed ({exc}); falling back to direct Scholar fetch.", file=sys.stderr)
+    if counts is None:
+        page = fetch_scholar()
+        counts, total, h_index, i10 = parse_scholar(page)
+        print(f"Scholar: total={total} h-index={h_index} i10={i10} counts={counts}")
     new_text, changed = update_index(counts, total, h_index, i10)
     if not changed:
         print("No change — index.html is already up to date.")
