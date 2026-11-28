@@ -21,6 +21,12 @@ jobs:
         with:
           python-version: "3.12"
       - name: Update citations from Google Scholar
+        env:
+          # Optional: if this secret is set, the script tries SerpApi
+          # first (SerpApi is not blocked the way GitHub's runners are).
+          # If it is not set, or SerpApi fails, it falls back to a
+          # direct Google Scholar fetch. The key is never printed.
+          SERPAPI_API_KEY: ${{ secrets.SERPAPI_API_KEY }}
         run: python3 scripts/update_citations.py
       - name: Commit and push if changed
         run: |
