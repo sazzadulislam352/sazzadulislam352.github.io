@@ -309,11 +309,11 @@ footer .inner{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;
 </div></header>
 
 <div class="metrics"><div class="inner">
-  <div class="m"><b>8</b><span>Peer-reviewed articles</span></div>
+  <div class="m"><b>7</b><span>Peer-reviewed articles</span></div>
   <div class="m"><b>170</b><span>Citations</span></div>
   <div class="m"><b>5</b><span>h-index</span></div>
   <div class="m"><b>5</b><span>i10-index</span></div>
-  <div class="m"><b>5</b><span>First/sole-author papers</span></div>
+  <div class="m"><b>6</b><span>First/sole-author papers</span></div>
 </div></div>
 
 <div class="inner layout">
@@ -571,8 +571,9 @@ footer .inner{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;
               <tr><td>Citations</td><td><b>170</b></td></tr>
               <tr><td>h-index</td><td><b>5</b></td></tr>
               <tr><td>i10-index</td><td><b>5</b></td></tr>
-              <tr><td>Peer-reviewed articles</td><td><b>8</b></td></tr>
-              <tr><td>First or sole author</td><td><b>5</b></td></tr>
+              <tr><td>Peer-reviewed articles</td><td><b>7</b></td></tr>
+              <tr><td>Preprints</td><td><b>1</b></td></tr>
+              <tr><td>First or sole author</td><td><b>6</b></td></tr>
               <tr><td>Sole-authored articles</td><td><b>3</b></td></tr>
               <tr><td>Distinct co-authors</td><td><b>15</b></td></tr>
               <tr><td>Most-cited article</td><td><b>49</b></td></tr>
@@ -783,7 +784,7 @@ const PUBS=[
  {id:"J3",y:2022,c:40,first:false,a:"T. B. Sohrab, S. Islam",t:"Advanced financial data analytics for anomaly detection and pattern discovery in large-scale financial data pipelines",j:"American Journal of Advanced Technology and Engineering Solutions",v:"2(02)",doi:"10.63125/g1cdm484"},
  {id:"J4",y:2025,c:22,first:true,a:"S. Islam",t:"Machine learning–based AML/KYC transaction monitoring for suspicious activity detection and compliance risk reduction in digital banking",j:"ASRC Procedia: Global Perspectives in Science and Scholarship",v:"1(01), 1740–1775",doi:"10.63125/r9c8q813"},
  {id:"J5",y:2025,c:10,first:true,a:"S. Islam, I. Jobiullah, S. Begum, A. S. M. Saimon",t:"Designing a real-time human-AI decision support framework for US healthcare providers using big data analytics",j:"Journal of Computer Science and Technology Studies",v:"7(8), 716–723",doi:"10.32996/jcsts.2025.7.8.83"},
- {id:"J6",y:2026,c:0,first:true,a:"S. Islam, N. Y. Nadia, A. Sarkar, M. S. Bari, S. A. Lima",t:"From compliance to code: An NLP-based QA automation framework for HRM software in the US healthcare sector",j:"Research Square",v:"",doi:"10.21203/rs.3.rs-12246558/v1"},
+ {id:"J6",y:2026,c:0,first:true,pre:true,a:"S. Islam, N. Y. Nadia, A. Sarkar, M. S. Bari, S. A. Lima",t:"From compliance to code: An NLP-based QA automation framework for HRM software in the US healthcare sector",j:"Research Square",v:"",doi:"10.21203/rs.3.rs-12246558/v1"},
  {id:"J7",y:2026,c:3,first:true,a:"S. Islam",t:"AI-driven credit scoring and default probability modeling for Basel III risk-weighted asset optimization in banking",j:"American Journal of Scholarly Research and Innovation",v:"5(01), 1–32",doi:"10.63125/pkpawp97"},
  {id:"J8",y:2025,c:1,first:false,a:"M. J. A. Riad, M. D. Rasheduzzaman, S. Islam, S. A. M. Islam, A. Sarkar, et al.",t:"AI- and ML-driven predictive quality orchestration for US healthcare and HRM systems: Enhancing test intelligence, defect forecasting, and compliance optimization in agile environments",j:"International Journal of Applied Mathematics",v:"38(12s)",doi:"10.12732/ijam.v38i12s.1485"}
 ];
@@ -791,7 +792,7 @@ const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
 const bib=document.getElementById("bib");
 function render(mode){
   const list=[...PUBS].sort(mode==="year"?(a,b)=>b.y-a.y||b.c-a.c:(a,b)=>b.c-a.c);
-  bib.innerHTML=list.map(p=>`<li><span class="id">[${p.id}]</span><div><div class="cit">${esc(p.a).replace(ME,"<u>$1</u>")} (${p.y}). <span class="ti">${esc(p.t)}.</span> <em>${esc(p.j)}</em>${p.v?", "+esc(p.v):""}.${p.doi?` <a href="https://doi.org/${p.doi}" target="_blank" rel="noopener">https://doi.org/${p.doi}</a>`:""}</div><div class="meta"><span>Peer-reviewed journal</span>${p.first?'<span class="first">First / sole author</span>':""}</div></div><div class="cc"><b>${p.c}</b><span>citations</span></div></li>`).join("");
+  bib.innerHTML=list.map(p=>`<li><span class="id">[${p.id}]</span><div><div class="cit">${esc(p.a).replace(ME,"<u>$1</u>")} (${p.y}). <span class="ti">${esc(p.t)}.</span> <em>${esc(p.j)}</em>${p.v?", "+esc(p.v):""}.${p.doi?` <a href="https://doi.org/${p.doi}" target="_blank" rel="noopener">https://doi.org/${p.doi}</a>`:""}</div><div class="meta">${p.pre?'<span>Preprint</span>':'<span>Peer-reviewed journal</span>'}${p.first?'<span class="first">First / sole author</span>':""}</div></div><div class="cc"><b>${p.c}</b><span>citations</span></div></li>`).join("");
 }
 document.querySelectorAll(".seg button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".seg button").forEach(x=>x.setAttribute("aria-pressed",x===b));render(b.dataset.s)}));
 render("cit");
